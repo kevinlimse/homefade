@@ -38,6 +38,9 @@ lines.append("\nNot assembled by JLC (you solder): " + "; ".join(f"{c['ref']} {c
 open(os.path.join(OUT, "BOM.md"), "w").write("\n".join(lines) + "\n")
 
 # CPL
+# JLC's part models for these differ from KiCad's pin-1 orientation (checked in JLC's
+# placement viewer, 2026-12-01): add this to the KiCad rotation.
+JLC_ROT_FIX = {"U2": 180, "U3": 180}
 b = pcbnew.LoadBoard(os.path.join(PROJ, "homefade-fader.kicad_pcb"))
 ox, oy = 50 + D.BOARD_X0, 100 + D.BOARD_HW  # bottom-left corner of the board
 with open(os.path.join(OUT, "CPL-JLCPCB.csv"), "w", newline="") as f:
@@ -51,5 +54,5 @@ with open(os.path.join(OUT, "CPL-JLCPCB.csv"), "w", newline="") as f:
         p = fp.GetPosition()
         x = pcbnew.ToMM(p.x) - ox
         y = oy - pcbnew.ToMM(p.y)
-        w.writerow([fp.GetReference(), f"{x:.3f}mm", f"{y:.3f}mm", "Top", f"{fp.GetOrientationDegrees() % 360:.0f}"])
+        w.writerow([fp.GetReference(), f"{x:.3f}mm", f"{y:.3f}mm", "Top", f"{(fp.GetOrientationDegrees() + JLC_ROT_FIX.get(fp.GetReference(), 0)) % 360:.0f}"])
 print("BOM groups", len(groups), "parts/board $%.2f" % total)
