@@ -163,6 +163,20 @@ if not LEDBAR:
     C[:] = [c for c in C if c["ref"] not in LEDBAR_REFS]
     next(c for c in C if c["ref"] == "U4")["pins"]["21"] = None
 
+# ---------------------------------------------------------------- VU-meter board connector (v1.2)
+# Two wire pads on the BACK of the board (accessible after mounting): data (GPIO17 via 100R)
+# and GND, for a separate addressable-LED VU-meter board under the fader handle. That board
+# takes its 9 V power from J2 (VBUS/GND chain pads) and carries its own 5 V regulator.
+VU_CONN = not LEDBAR
+if VU_CONN:
+    next(c for c in C if c["ref"] == "U4")["pins"]["21"] = "VU_DATA_IO"
+    R("R18", "100R", "C25076", "VU_DATA_IO", "VU_DATA", (91.9, -1.6, 270), "mcu",
+      "Series resistor on the VU-board data line (GPIO17)")
+    add("J3", "VU board data (DNP)", "Connector_Generic:Conn_01x02",
+        f"{LIB}:WirePads_1x02_P1.8mm_Back", "",
+        {"1": "VU_DATA", "2": "GND"}, (90.2, 2.4, 0), "mcu",
+        "Back-side wire pads: data + GND to the LED VU-meter board (power from J2)", dnp=True)
+
 # board extents (fader coordinates)
 BOARD_X0, BOARD_X1, BOARD_HW = -6.0, 114.0, 9.0
 # keep-outs under the fader body (from the FreeCAD model, mostly [EST])

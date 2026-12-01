@@ -16,7 +16,7 @@
 | 3 | C7, C8, C13 | 22uF | C_0603_1608Metric | [C59461](https://www.lcsc.com/product-detail/C59461.html) | 0.0077 |
 | 1 | U3 | TB6612FNG | SSOP-24_5.3x8.2mm_P0.65mm | [C88224](https://www.lcsc.com/product-detail/C88224.html) | 0.6706 |
 | 3 | R8, R9, R14 | 1k | R_0402_1005Metric | [C11702](https://www.lcsc.com/product-detail/C11702.html) | 0.0006 |
-| 1 | R10 | 100R | R_0402_1005Metric | [C25076](https://www.lcsc.com/product-detail/C25076.html) | 0.0006 |
+| 2 | R10, R18 | 100R | R_0402_1005Metric | [C25076](https://www.lcsc.com/product-detail/C25076.html) | 0.0006 |
 | 1 | U4 | ESP32-S3-MINI-1-N8 | ESP32-S3-MINI-1 | [C2913206](https://www.lcsc.com/product-detail/C2913206.html) | 3.1756 |
 | 1 | D1 | Red | LED_0603_1608Metric | [C2286](https://www.lcsc.com/product-detail/C2286.html) | 0.0036 |
 | 1 | SW1 | BOOT | SW_Push_1P1T_XKB_TS-1187A | [C318884](https://www.lcsc.com/product-detail/C318884.html) | 0.0102 |
@@ -24,4 +24,4 @@
 
 **Parts per board (LCSC 1+ pricing, Nov 2026): ~US$4.80**, plus the fader itself.
 
-Not assembled by JLC (you solder): J2 VBUS/GND chain (DNP); FD1 RS60N11M9A0F
+Not assembled by JLC (you solder): J2 VBUS/GND chain (DNP); FD1 RS60N11M9A0F; J3 VU board data (DNP)

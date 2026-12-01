@@ -1,5 +1,6 @@
 # homefade motorised fader -> Home Assistant (one file per board)
-# Board: homefade fader controller v1.2 (ESP32-S3-MINI-1, TB6612FNG, CH224A @ 9 V)
+# Board: homefade fader controller v1.2 (ESP32-S3-MINI-1, TB6612FNG, CH224A @ 9 V,
+#        J3 = data/GND pads on the back for a separate LED VU-meter board, GPIO17)
 #
 # Two-way sync with one HA light:
 #   * HA changes brightness (or colour temp)  -> motor drives the fader there
@@ -28,6 +29,9 @@ substitutions:
   adc_bottom: "0.04"               # wiper volts at the "0" end (measure: Fader raw)
   adc_top: "2.98"                  # wiper volts at the "max" end
   touch_threshold: "60000"         # see "Fader touch raw" with setup_mode: true
+  # separate LED VU-meter board on J3 (data, GPIO17) + J2 (9 V / GND)
+  vu_leds: "10"                    # number of addressable LEDs on the VU board
+  vu_chipset: WS2812               # or SK6812
 
 esphome:
   name: ${name}
@@ -99,6 +103,21 @@ output:
   - platform: gpio
     id: motor_stby
     pin: GPIO7
+
+light:
+  # LEDs on the separate VU-meter board (J3). Shows up in HA as an addressable light;
+  # VU / level effects can be added here once the VU board is designed.
+  - platform: esp32_rmt_led_strip
+    id: vu_leds
+    name: VU meter
+    pin: GPIO17
+    num_leds: ${vu_leds}
+    chipset: ${vu_chipset}
+    channel_colors: GRB
+    restore_mode: RESTORE_DEFAULT_OFF
+    effects:
+      - addressable_rainbow:
+      - addressable_scan:
 
 esp32_touch:
   setup_mode: false          # true = log raw touch values to pick touch_threshold

@@ -24,7 +24,9 @@ Board: **18.0 × 120.0 mm**, **4 layers** (inner 1 = solid GND plane), 1.6 mm. C
 | Extra | BOOT/RESET buttons, LED (GPIO10), VBUS sense (GPIO9, ÷11), PD power-good (GPIO8) | The firmware won't drive the motor without PD power (for example when it's only on a PC port at 5 V) |
 | ~~Position LED bar~~ (v1.1 only, left off in v1.2) | 10 × **SK6812SIDE-A** side-firing RGB LEDs (GPIO17, 100 Ω), 2nd TPS563201 at **4.5 V** (33k/6.8k, 4×4 mm 3.3 µH) | One LED per 10 % of travel along the +Y edge, light exits sideways from under the fader. At 4.5 V the LED input threshold (0.65 × VDD = 2.9 V) is below the ESP's 3.3 V, so no level shifter. Worst case all-white ≈ 360 mA from 4.5 V |
 
-GPIO map: 1 wiper ADC, 2 touch, 4 PWM, 5 IN1, 6 IN2, 7 STBY, 8 PD_PG, 9 VBUS sense, 10 LED, 17 free (LED bar data on v1.1), 19/20 USB.
+GPIO map: 1 wiper ADC, 2 touch, 4 PWM, 5 IN1, 6 IN2, 7 STBY, 8 PD_PG, 9 VBUS sense, 10 LED, 17 VU-board data (J3, via R18 100 Ω), 19/20 USB.
+
+**VU-meter board hookup (v1.2):** J3 is two wire pads on the **back** of the board (D = data from GPIO17, G = GND). Power the VU board from **J2** (9 V / GND). The VU board needs its own 5 V regulator and addressable LEDs (WS2812/SK6812); the ESPHome YAML has a `VU meter` light on GPIO17 (`vu_leds`, `vu_chipset` substitutions).
 
 ## Files
 
@@ -38,7 +40,7 @@ GPIO map: 1 wiper ADC, 2 touch, 4 PWM, 5 IN1, 6 IN2, 7 STBY, 8 PD_PG, 9 VBUS sen
 
 ## Status / before ordering
 
-1. **v1.2 is the prototype: the position LED bar is left off.** It is v1.1's routed 4-layer board with the LED bar parts (U6 buck, L2, D2–D11, R16–R18, C16, C18–C25) and their copper removed by `gen/strip_ledbar.py` + `gen/trim_stubs.py`; everything else is routed exactly as in v1.1. Set `LEDBAR = True` in `gen/design.py` (and use the v1.1 commit's board) to bring it back. KiCad DRC: **0 unconnected pads, no clearance, width or hole errors**. LCSC parts ~US$4.80/board.
+1. **v1.2 is the prototype: the position LED bar is left off.** It is v1.1's routed 4-layer board with the LED bar parts (U6 buck, L2, D2–D11, R16–R18, C16, C18–C25) and their copper removed by `gen/strip_ledbar.py` + `gen/trim_stubs.py`; everything else is routed exactly as in v1.1. `gen/add_vu.py` then adds R18 + J3 (VU-board data pads) and hand-routes them. Set `LEDBAR = True` in `gen/design.py` (and use the v1.1 commit's board) to bring it back. KiCad DRC: **0 unconnected pads, no clearance, width or hole errors**. LCSC parts ~US$4.80/board.
    *v1.1 notes:* v1.1 added the position LED bar and went to 4 layers. With the LED row along one edge, a 2-layer board could not keep its ground pours joined (the motor driver's ground ended up on an island), so inner layer 1 is now a solid GND plane and inner layer 2 carries signals. Freerouting did the signals; `gen/ledbar_route.py` pre-routes the LED row (4.5 V rail under the LEDs, data hops just inboard, a GND via per LED). KiCad DRC: **0 unconnected pads, no clearance, width or hole errors**; only cosmetic silk and library-path warnings remain.
 2. *(v1.1 only)* **LED footprint is [EST].** The SK6812SIDE-A land pattern is only drawn (not dimensioned in text) in the datasheet. I used 4 pads, 0.7 × 1.1 mm at 1.15 mm pitch at the rear of the 4.0 × 1.6 mm body, light out of the long front face, pin 1 = DIN. **Check it, and that each LED faces the board edge, in JLC's footprint/CPL preview before ordering.** Same for **U1 (CH224A ESSOP-10)** and **L1 (FXL0630)**.
 3. The fader's under-body heights are **[EST]** in the FreeCAD model. Parts under the motor (x 66–92 mm) are ≤ 2.1 mm tall; the model gives ~5 mm of space. Check against a real fader.
