@@ -138,7 +138,7 @@ def text(s, x, y, size=0.9, layer=pcbnew.B_SilkS, mirror=True):
     t.SetLayer(layer); t.SetTextSize(pcbnew.VECTOR2I(mm(size), mm(size)))
     t.SetTextThickness(mm(0.15)); t.SetMirrored(mirror); board.Add(t)
 
-text("homefade fader v1.1  ·  Alps RS60N11M9  ·  USB-C PD 9V", 50, -6.5)
+text("homefade fader v1.2  ·  Alps RS60N11M9  ·  USB-C PD 9V", 50, -6.5)
 text("Fader mounts on the OTHER side", 50, 6.5)
 text("1 board = 1 fader. Chain VBUS/GND via J2 for 2-3 boards.", 50, 0, 0.8)
 

@@ -131,6 +131,8 @@ def bbox(lib_id):
 
 
 for g, x in col_x.items():
+    if not any(c["group"] == g for c in D.C):
+        continue
     items.append(f'(text {q(GROUP_TITLES[g])} (at {x - 10} 32 0) (effects (font (size 2.5 2.5) bold) (justify left)) (uuid {U()}))')
 
 notes = []
@@ -175,11 +177,11 @@ for c in D.C:
 for x, y, t in notes:
     items.append(f'(text {q("Note: " + t)} (at {x} {y} 0) (effects (font (size 1.0 1.0) italic) (justify left)) (uuid {U()}))')
 
-items.append(f'(text {q("homefade fader controller v1.1 - one board per Alps RS60N11M9A0F fader. Generated from design.py; net labels carry connectivity.")} (at 20 20 0) (effects (font (size 3 3) bold) (justify left)) (uuid {U()}))')
+items.append(f'(text {q("homefade fader controller v1.2 - one board per Alps RS60N11M9A0F fader. Generated from design.py; net labels carry connectivity.")} (at 20 20 0) (effects (font (size 3 3) bold) (justify left)) (uuid {U()}))')
 
 libtxt = "\n".join("    " + sexpdata.dumps(s) for s in lib_syms.values())
 sch = (f'(kicad_sch (version 20230121) (generator eeschema)\n  (uuid {ROOT})\n  (paper "A2")\n'
-       f'  (title_block (title "homefade fader controller") (rev "1.1") (company "homefade"))\n'
+       f'  (title_block (title "homefade fader controller") (rev "1.2") (company "homefade"))\n'
        f'  (lib_symbols\n{libtxt}\n  )\n' + "\n".join("  " + i for i in items) +
        f'\n  (sheet_instances (path "/" (page "1")))\n)\n')
 open(os.path.join(PROJ, "homefade-fader.kicad_sch"), "w").write(sch)

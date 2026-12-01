@@ -5,6 +5,8 @@ Y across the board, KiCad orientation (+Y = towards pot pin "2").
 """
 
 LIB = "homefade"
+# v1.2 prototype: the position LED bar (v1.1) is left off. Set True to bring it back.
+LEDBAR = False
 
 # ref, value, lib_id, footprint, LCSC, pins{pad: net}, (x, y, rot), group, note
 C = []
@@ -155,6 +157,11 @@ for i, x in enumerate(LED_X):
 for j, x in enumerate((77.7, 71.7, 53.7, 47.7, 35.7, 29.7)):
     Cap(f"C{20 + j}", "100nF", "C1525", "VLED", "GND", (x, 7.55, 90), "ledbar")
 add("#FLG05", "PWR_FLAG", "power:PWR_FLAG", None, "", {"1": "VLED"}, None, "ledbar")
+LEDBAR_REFS = {"U6", "C16", "C18", "L2", "R16", "R17", "C19", "R18", "#FLG05",
+               *(f"D{i}" for i in range(2, 12)), *(f"C{20 + j}" for j in range(6))}
+if not LEDBAR:
+    C[:] = [c for c in C if c["ref"] not in LEDBAR_REFS]
+    next(c for c in C if c["ref"] == "U4")["pins"]["21"] = None
 
 # board extents (fader coordinates)
 BOARD_X0, BOARD_X1, BOARD_HW = -6.0, 114.0, 9.0
