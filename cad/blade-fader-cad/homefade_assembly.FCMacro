@@ -18,6 +18,7 @@ here = os.path.dirname(os.path.abspath(__file__)) if "__file__" in globals() els
 FADER_FCSTD = os.path.join(here, "alps_rs60n11m9_fader.FCStd")
 FADER_STEP = os.path.join(here, "alps_rs60n11m9_fader.step")
 PCBA = os.path.join(here, "homefade-fader-pcba.step")
+COPPER = os.path.join(here, "homefade-fader-copper.step")   # traces + GND pours (optional)
 OUT_FCSTD = os.path.join(here, "homefade_fader_assembly.FCStd")
 OUT_STEP = os.path.join(here, "homefade-fader-assembly.step")
 REPORT = os.path.join(here, "homefade_assembly_colours.txt")
@@ -34,6 +35,8 @@ SOLDERMASK = (0.05, 0.36, 0.17)   # JLC green
 IC_BLACK = (0.08, 0.08, 0.09)
 NICKEL = (0.78, 0.78, 0.80)       # USB-C shell
 SWITCH = (0.18, 0.18, 0.19)
+COPPER_RGB = (0.85, 0.52, 0.25)  # bare-copper look so traces stand out
+POUR = (0.09, 0.47, 0.23)        # GND pour under mask: a shade lighter than bare mask
 
 FADER_COLORS = {
     "Frame": STEEL,
@@ -113,6 +116,22 @@ new, tops = new_top_objects(before)
 for o in tops:
     if o is not pcba:
         pcba.addObject(o)
+# copper: top/bottom traces + GND pours as thin surfaces just off the board faces,
+# inner-layer (In2) traces hidden inside the board (toggle with Space)
+cu_new = []
+if os.path.exists(COPPER):
+    before = set(o.Name for o in doc.Objects)
+    if App.GuiUp:
+        try:
+            ImportGui.insert(COPPER, doc.Name, merge=False, useLinkGroup=False)
+        except TypeError:
+            ImportGui.insert(COPPER, doc.Name)
+    else:
+        Import.insert(COPPER, doc.Name)
+    cu_new, tops = new_top_objects(before)
+    for o in tops:
+        if o is not pcba:
+            pcba.addObject(o)
 pcba.Placement = App.Placement(App.Vector(0, 0, SEAT - PCB_THICK), App.Rotation())
 doc.recompute()
 
@@ -144,6 +163,17 @@ if App.GuiUp:
         else:
             for o in objs:
                 paint(o, rgb)
+    report.append("# copper")
+    for o in cu_new:
+        names = [o.Label] + [p.Label for p in o.InListRecursive]
+        if not o.isDerivedFrom("Part::Feature"):
+            continue
+        if any("pour" in n for n in names):
+            paint(o, POUR)
+        elif any("traces" in n for n in names):
+            paint(o, COPPER_RGB)
+            if any("Inner2" in n for n in names):
+                o.ViewObject.Visibility = False
     report.append("# all PCBA features (label <- parents)")
     for o in new:
         if o.isDerivedFrom("Part::Feature"):
