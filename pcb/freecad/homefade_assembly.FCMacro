@@ -168,6 +168,11 @@ if App.GuiUp:
         names = [o.Label] + [p.Label for p in o.InListRecursive]
         if not o.isDerivedFrom("Part::Feature"):
             continue
+        vo = o.ViewObject
+        if hasattr(vo, "Lighting"):
+            vo.Lighting = "Two side"   # faces are one-sided; light both so bottom copper isn't black
+        if hasattr(vo, "DisplayMode"):
+            vo.DisplayMode = "Shaded"  # no black outlines swamping thin traces
         if any("pour" in n for n in names):
             paint(o, POUR)
         elif any("traces" in n for n in names):
