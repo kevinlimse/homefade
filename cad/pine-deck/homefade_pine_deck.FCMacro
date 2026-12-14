@@ -1,0 +1,151 @@
+# homefade pine deck: the 4-key homefade assembly in a solid-pine wall enclosure, with a
+# console-style fader cap (white, concave top, black centre line).
+# Run in FreeCAD 1.x GUI. Needs homefade_with_screenkey.FCStd (the 4-key version) next to it.
+# Outputs: homefade_pine_deck.FCStd, homefade_pine_deck.step, render\homefade_pine_deck.glb
+#
+# Coordinates (mm), same as the assembly: X along the slider (+X = 1T = max end), Y across,
+# Z out of the panel. Fader mounting surface Z = 0, key tops Z = 8.2.
+# Enclosure: front panel 6 mm (Z -4..+2); behind the fader it is pocketed to a 2 mm skin so the
+# fader's mounting surface sits against it (Alps lever top then stands 6.2 mm proud, enough for
+# a cap). ScreenKey front boards (top at Z -4.4) sit 0.4 mm behind the panel's back face.
+# Walls 6 mm, open back (wall-mounted), 8 mm margin, 3 mm spare behind the homefade PCB.
+import os
+import FreeCAD as App
+import FreeCADGui as Gui
+import ImportGui
+import Part
+
+HERE = os.path.join(os.path.expanduser("~"), "Documents", "fader-cad")
+SRC = os.path.join(HERE, "homefade_with_screenkey.FCStd")
+OUT = os.path.join(HERE, "homefade_pine_deck.FCStd")
+STEP = os.path.join(HERE, "homefade_pine_deck.step")
+GLB = os.path.join(HERE, "render", "homefade_pine_deck.glb")
+LOG = os.path.join(HERE, "render", "pine_deck_build.txt")
+V = App.Vector
+
+PANEL_FRONT, PANEL_BACK, SKIN_BACK = 2.0, -4.0, 0.0
+WALL = 6.0
+MARGIN = 8.0
+SPARE = 3.0
+EDGE_R = 2.0          # eased front edges
+CORNER_R = 4.0        # rounded box corners (plan view)
+# slot: lever stem 8 wide (along X) x 1.2 thick, 60 mm travel from X = 24
+TRAVEL_X0, TRAVEL, STEM_W = 24.0, 60.0, 8.0
+SLOT_W, SLOT_CLR = 3.0, 1.0
+# key openings: keycap 21.89 x 25.13 + 0.6 clearance each side, r 1.5
+KEY_XS = [53.25 + d for d in (42.0, 14.0, -14.0, -42.0)]
+KEY_Y = 30.0
+HOLE_X, HOLE_Y, HOLE_R = 21.89 + 1.2, 25.13 + 1.2, 1.5
+# fader cap
+CAP_L, CAP_W, CAP_H = 20.0, 24.0, 12.0     # along travel, across, tall
+CAP_Z0 = PANEL_FRONT + 1.0                 # 1 mm above the panel face
+CAP_SAG = 1.2                              # depth of the concave scoop
+LINE_W = 1.0
+LEVER_PCT = 65.0
+
+log = []
+doc = App.openDocument(SRC)
+doc.saveAs(OUT)
+
+
+def rbox(x0, x1, y0, y1, z0, z1, r):
+    b = Part.makeBox(x1 - x0, y1 - y0, z1 - z0, V(x0, y0, z0))
+    if r > 0:
+        b = b.makeFillet(r, [e for e in b.Edges if abs(e.tangentAt(e.FirstParameter).z) > 0.99])
+    return b
+
+
+def slot(x0, x1, y, w, z0, z1):
+    r = w / 2
+    s = Part.makeBox(x1 - x0 - w, w, z1 - z0, V(x0 + r, y - r, z0))
+    for xc in (x0 + r, x1 - r):
+        s = s.fuse(Part.makeCylinder(r, z1 - z0, V(xc, y, z0)))
+    return s.removeSplitter()
+
+
+# ---- envelope of what goes inside
+inside = App.BoundBox()
+for o in doc.Objects:
+    if o.isDerivedFrom("Part::Feature") and not o.Shape.isNull() and o.Shape.Solids:
+        s = o.Shape.copy()
+        s.Placement = o.getGlobalPlacement()
+        inside.add(s.BoundBox)
+log.append("contents bbox %s" % inside)
+x0, x1 = inside.XMin - MARGIN, inside.XMax + MARGIN
+y0, y1 = inside.YMin - MARGIN, inside.YMax + MARGIN
+zb = inside.ZMin - SPARE
+outer = rbox(x0, x1, y0, y1, zb, PANEL_FRONT, CORNER_R)
+front_edges = [e for e in outer.Edges
+               if abs(e.BoundBox.ZMin - PANEL_FRONT) < 1e-6 and abs(e.BoundBox.ZMax - PANEL_FRONT) < 1e-6]
+outer = outer.makeFillet(EDGE_R, front_edges)
+cavity = rbox(x0 + WALL, x1 - WALL, y0 + WALL, y1 - WALL, zb - 1, PANEL_BACK, 1.0)
+# pocket behind the fader (frame X 0..106.5, Y -9..9) down to a 2 mm skin
+pocket = rbox(-1.0, 107.5, -10.0, 10.0, PANEL_BACK - 1, SKIN_BACK, 1.0)
+cut = [cavity, pocket,
+       slot(TRAVEL_X0 - STEM_W / 2 - SLOT_CLR, TRAVEL_X0 + TRAVEL + STEM_W / 2 + SLOT_CLR, 0.0,
+            SLOT_W, SKIN_BACK - 1, PANEL_FRONT + 1)]
+for kx in KEY_XS:
+    cut.append(rbox(kx - HOLE_X / 2, kx + HOLE_X / 2, KEY_Y - HOLE_Y / 2, KEY_Y + HOLE_Y / 2,
+                    PANEL_BACK - 1, PANEL_FRONT + 1, HOLE_R))
+box = outer.cut(Part.makeCompound(cut)).removeSplitter()
+# ease the opening edges on the face side (0.6 mm round)
+try:
+    eased = [e for e in box.Edges if abs(e.BoundBox.ZMax - PANEL_FRONT) < 1e-6
+             and abs(e.BoundBox.ZMin - PANEL_FRONT) < 1e-6 and e.BoundBox.XLength < 80]
+    box = box.makeFillet(0.6, eased)
+except Exception as ex:
+    log.append("opening edge round skipped: %s" % ex)
+enc = doc.addObject("Part::Feature", "Pine_Enclosure")
+enc.Shape = box
+enc.ViewObject.ShapeColor = (0.87, 0.72, 0.48)
+bb = box.BoundBox
+log.append("enclosure %.1f x %.1f x %.1f mm (X along slider x Y x depth); bbox %s"
+           % (bb.XLength, bb.YLength, bb.ZLength, bb))
+
+# ---- fader cap at LEVER_PCT
+cx = TRAVEL_X0 + TRAVEL * LEVER_PCT / 100.0
+cap = rbox(cx - CAP_L / 2, cx + CAP_L / 2, -CAP_W / 2, CAP_W / 2, CAP_Z0, CAP_Z0 + CAP_H, 2.0)
+R = ((CAP_L / 2) ** 2 + CAP_SAG ** 2) / (2 * CAP_SAG)
+zc = CAP_Z0 + CAP_H - CAP_SAG + R
+scoop = Part.makeCylinder(R, CAP_W + 2, V(cx, -CAP_W / 2 - 1, zc), V(0, 1, 0))
+cap = cap.cut(scoop)
+try:
+    top_edges = [e for e in cap.Edges if e.BoundBox.ZMin > CAP_Z0 + CAP_H - CAP_SAG - 0.01]
+    cap = cap.makeFillet(0.8, top_edges)
+except Exception as ex:
+    log.append("cap top round skipped: %s" % ex)
+# grip ribs on the two faces across the travel (x = +-CAP_L/2)
+ribs = []
+for side in (-1, 1):
+    for i in range(-4, 5):
+        ribs.append(Part.makeBox(0.5, 1.0, CAP_H - 4, V(cx + side * CAP_L / 2 - (0.5 if side > 0 else 0) - side * 0.0,
+                                                          i * 2.2 - 0.5, CAP_Z0 + 1.5)))
+try:
+    cap = cap.cut(Part.makeCompound(ribs)).removeSplitter()
+except Exception as ex:
+    log.append("ribs skipped: %s" % ex)
+# lever slot in the cap underside (T-bar 18.5 x 1.3, 4 tall + stem)
+cap = cap.cut(Part.makeBox(18.7, 1.4, 5.3, V(cx - 9.35, -0.7, CAP_Z0 - 0.1)))
+capo = doc.addObject("Part::Feature", "Fader_Cap")
+capo.Shape = cap
+capo.ViewObject.ShapeColor = (0.95, 0.94, 0.90)
+inner = Part.makeCylinder(R - 0.04, CAP_W - 2.4, V(cx, -CAP_W / 2 + 1.2, zc), V(0, 1, 0))
+outerc = Part.makeCylinder(R, CAP_W - 2.4, V(cx, -CAP_W / 2 + 1.2, zc), V(0, 1, 0))
+band = Part.makeBox(LINE_W, CAP_W, CAP_H, V(cx - LINE_W / 2, -CAP_W / 2, CAP_Z0))
+line = outerc.cut(inner).common(band)
+lo = doc.addObject("Part::Feature", "Fader_Cap_Line")
+lo.Shape = line
+lo.ViewObject.ShapeColor = (0.02, 0.02, 0.02)
+log.append("cap %.0f x %.0f x %.0f, scoop R %.1f, at X %.1f (lever %d%%)" % (CAP_L, CAP_W, CAP_H, R, cx, LEVER_PCT))
+
+doc.recompute()
+doc.save()
+tops = [o for o in doc.Objects if not o.InList and o.Name != "homefade_copper"
+        and (o.isDerivedFrom("App::Part") or o.isDerivedFrom("Part::Feature"))]
+ImportGui.export(tops + [doc.getObject("homefade_copper")], STEP)
+ImportGui.export(tops, GLB)
+log.append("exported: %s" % [o.Label for o in tops])
+Gui.activeDocument().activeView().viewIsometric()
+Gui.SendMsgToActiveView("ViewFit")
+with open(LOG, "w") as f:
+    f.write("\n".join(log) + "\nDONE\n")
